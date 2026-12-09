@@ -65,6 +65,24 @@ class AccountJournal(models.Model):
             ) + f"{self.id}-{unique_import_id}"
 
     @api.model
+    def _statement_line_import_foreign_currency(self, currency_code):
+        """Return the currency of an amount expressed in another currency
+        than the one of the statement, or an empty recordset when the code
+        is unknown.
+
+        Inactive currencies are searched too and are activated when they
+        match, so that the amount in currency of the transaction is kept.
+        """
+        currency = (
+            self.env["res.currency"]
+            .with_context(active_test=False)
+            .search([("name", "=", currency_code)], limit=1)
+        )
+        if currency and not currency.active:
+            currency.sudo().active = True
+        return currency
+
+    @api.model
     def _sanitize_bank_account_number(self, account_number):
         """Hook for extension"""
         return sanitize_account_number(account_number)
