@@ -207,7 +207,9 @@ class MRXParser(models.AbstractModel):
                         amount_currency = self.parse_float(ns, trx, "./aTrxOC")
                         foreign_currency = self.parse_text(ns, trx, "./aTrxOC/@c")
     
-                        parsed_foreign_currency = (self.env['res.currency'].search([['name', 'ilike', foreign_currency]]).mapped('id') or [None])[0]
+                        parsed_foreign_currency = self.env['res.currency'].with_context(active_test=False).search([['name', '=', foreign_currency]], limit=1)
+                        if parsed_foreign_currency and not parsed_foreign_currency.active:
+                            parsed_foreign_currency.sudo().active = True
     
                         amount_comm = self.parse_float(ns, trx, "./aComEffSC")
     
@@ -227,9 +229,9 @@ class MRXParser(models.AbstractModel):
                         grossTrx["unique_import_id"] =  "trx{}".format(grossTrx["payment_ref"])
                         grossTrx["amount"] = amount
                         grossTrx["transaction_type"] = "TRX-{}".format(trxMoreInfos["trxType"])
-                        if foreign_currency != result["currency"]:
+                        if parsed_foreign_currency and foreign_currency != result["currency"]:
                             grossTrx["amount_currency"] = amount_currency
-                            grossTrx["foreign_currency_id"] = parsed_foreign_currency
+                            grossTrx["foreign_currency_id"] = parsed_foreign_currency.id
                         grossTrx["date"] = date
                         grossTrx["complete_date"] = complete_date_parsed
                         grossTrx["narration"] = str(trxMoreInfos)

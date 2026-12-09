@@ -50,7 +50,9 @@ class CamtParser(models.AbstractModel):
         foreign_currency = currency_exchange_node[0].xpath(
             "./ns:SrcCcy", namespaces={"ns": ns}
         )[0].text
-        parsed_foreign_currency = self.env['res.currency'].search([['name', 'ilike', foreign_currency]])[0].id or None
+        parsed_foreign_currency = self.env['res.currency'].with_context(active_test=False).search([['name', '=', foreign_currency]], limit=1)
+        if parsed_foreign_currency and not parsed_foreign_currency.active:
+            parsed_foreign_currency.sudo().active = True
         foreign_amount_node = node.xpath(
             "./ns:AmtDtls/ns:TxAmt/ns:Amt", namespaces={"ns": ns}
         )
@@ -58,7 +60,7 @@ class CamtParser(models.AbstractModel):
             return (amount, None, None)
         amount_currency = sign * float(foreign_amount_node[0].text)
 
-        return (amount, amount_currency, parsed_foreign_currency)
+        return (amount, amount_currency, parsed_foreign_currency.id or None)
 
     def add_value_from_node(self, ns, node, xpath_str, obj, attr_name, join_str=None):
         """Add value to object from first or all nodes found with xpath.
