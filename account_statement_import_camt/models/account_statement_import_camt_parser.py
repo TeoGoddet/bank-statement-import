@@ -90,8 +90,8 @@ class AccountStatementImportCamtParser(models.AbstractModel):
         if not original_currency:
             return False
 
-        currency = self.env["res.currency"].search(
-            [("name", "=", original_currency)], limit=1
+        currency = self.env["account.journal"]._statement_line_import_foreign_currency(
+            original_currency
         )
         if not currency:
             return False

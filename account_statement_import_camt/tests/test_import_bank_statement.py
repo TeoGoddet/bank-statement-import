@@ -250,6 +250,38 @@ class TestParser(TestParserCommon):
         self.assertNotIn("amount_currency", transaction)
         self.assertNotIn("foreign_currency_id", transaction)
 
+    def test_parse_multicurrency_amount_details_inactive_currency(self):
+        self.env.ref("base.SEK").write({"active": True})
+        nok = self.env.ref("base.NOK")
+        nok.write({"active": False})
+
+        _, _, transaction = self._parse_single_tx_from_inline_camt(
+            """
+<Ntry>
+  <Amt Ccy="SEK">345.34</Amt>
+  <CdtDbtInd>CRDT</CdtDbtInd>
+  <BookgDt>
+    <Dt>2026-05-06</Dt>
+  </BookgDt>
+  <NtryDtls>
+    <TxDtls>
+      <AmtDtls>
+        <TxAmt>
+          <Amt Ccy="NOK">320.00</Amt>
+        </TxAmt>
+      </AmtDtls>
+    </TxDtls>
+  </NtryDtls>
+</Ntry>
+""",
+            account_currency="SEK",
+        )
+
+        self.assertEqual(transaction["amount"], 345.34)
+        self.assertEqual(transaction["amount_currency"], 320.0)
+        self.assertEqual(transaction["foreign_currency_id"], nok.id)
+        self.assertTrue(nok.active)
+
 
 class TestImport(TransactionCase):
     """Run test to import camt import."""
